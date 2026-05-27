@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Warfarin Dosing Optimization Assistant (ACC/AHA & ESC Aligned)</title>
+    <style>
+        :root {
+            --primary: #1e3a8a;
+            --primary-light: #eff6ff;
+            --success: #15803d;
+            --success-bg: #f0fdf4;
+            --warning: #b45309;
+            --warning-bg: #fffbeb;
+            --danger: #b91c1c;
+            --danger-bg: #fef2f2;
+            --text: #1f2937;
+            --border: #e5e7eb;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: #f3f4f6;
+            color: var(--text);
+            line-height: 1.5;
+            padding: 16px;
+        }
+
+        .container {
+            max-width: 550px;
+            margin: 0 auto;
+            background: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .lang-switcher {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid white;
+            color: white;
+            padding: 4px 10px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 600;
+            transition: background 0.2s;
+            z-index: 10;
+        }
+
+        .lang-switcher:hover {
+            background: rgba(255, 255, 255, 0.4);
+        }
+
+        .header {
+            background-color: var(--primary);
+            color: #ffffff;
+            padding: 24px 20px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 1.35rem;
+            margin-bottom: 6px;
+            padding-right: 75px;
+            text-align: left;
+        }
+
+        .header p {
+            font-size: 0.85rem;
+            opacity: 0.9;
+            text-align: left;
+        }
+
+        .disclaimer-box {
+            background-color: var(--warning-bg);
+            border-left: 4px solid var(--warning);
+            padding: 12px;
+            margin: 16px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            color: var(--warning);
+        }
+
+        .form-group {
+            padding: 0 16px 14px 16px;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 12px;
+            padding: 0 16px 14px 16px;
+        }
+
+        .form-row .form-group {
+            flex: 1;
+            padding: 0;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 6px;
+            font-size: 0.9rem;
+        }
+
+        input[type="number"], select {
+            width: 100%;
+            padding: 11px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.95rem;
+            background-color: #fff;
+        }
+
+        .input-hint {
+            font-size: 0.78rem;
+            color: #6b7280;
+            margin-top: 2px;
+        }
+
+        input:focus, select:focus {
+            outline: 2px solid var(--primary);
+        }
+
+        .btn {
+            display: block;
+            width: calc(100% - 32px);
+            margin: 8px 16px 20px 16px;
+            padding: 14px;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn:hover {
+            background-color: #1d4ed8;
+        }
+
+        .result-card {
+            margin: 0 16px 20px 16px;
+            padding: 16px;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .result-status {
+            font-weight: 700;
+            font-size: 1.05rem;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+        }
+
+        .result-instruction {
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+
+        .status-in-range {
+            background-color: var(--success-bg);
+            border: 1px solid var(--success);
+            color: var(--success);
+        }
+
+        .status-modifying {
+            background-color: var(--warning-bg);
+            border: 1px solid var(--warning);
+            color: var(--warning);
+        }
+
+        .status-critical {
+            background-color: var(--danger-bg);
+            border: 2px solid var(--danger);
+            color: var(--danger);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <button class="lang-switcher" onclick="toggleLanguage()" id="langBtn">አማርኛ</button>
+    
+    <div class="header">
+        <h1 id="txtTitle">Warfarin Dosing Assistant</h1>
+        <p id="txtSubtitle">Adaptive Anticoagulation Titration Optimization Tool</p>
+    </div>
+
+    <div class="disclaimer-box" id="txtDisclaimer">
+        <strong>⚠️ MEDICAL DISCLAIMER:</strong> This application is a clinical decision support reference for weekly titration using 2.5 mg tablet steps. It does not replace independent clinical judgment or direct physician supervision.
+    </div>
+
+    <div class="form-group">
+        <label id="lblIndication">Clinical Indication Type</label>
+        <select id="indicationSelect" onchange="handleIndicationChange()">
+            <option value="non_mech" id="optNonMech">Non-Mechanical Valve Indications (AF, VTE, etc.) [Target INR 2.0-3.0]</option>
+            <option value="mech" id="optMech">Mechanical Heart Valve (MHV) Indications [Target Varies]</option>
+        </select>
+    </div>
+
+    <div id="valveOptionsPanel" class="hidden">
+        <div class="form-row">
+            <div class="form-group">
+                <label id="lblValveLoc">Valve Anatomy / Location</label>
+                <select id="valveLocSelect" onchange="handleValveConfigurationChange()">
+                    <option value="avr_low" id="optAvrLow">Aortic Position (Low Clinical Risk)</option>
+                    <option value="avr_high" id="optAvrHigh">Aortic Position (High Clinical Risk: AF, Stroke, LVEF &lt;35%)</option>
+                    <option value="mvr" id="optMvr">Mitral Valve Replacement (MVR)</option>
+                    <option value="double_right" id="optDoubleRight">Double Valve / Right-Sided Mechanical Valve</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-row" id="valveModelRow">
+            <div class="form-group">
+                <label id="lblValveType">Prosthesis Type / Generation (Optional)</label>
+                <select id="valveTypeSelect" onchange="handleValveConfigurationChange()">
+                    <option value="standard" id="optStandard">Standard Bileaflet / Tilting-Disk (St. Jude, Carbomedics, etc.)</option>
+                    <option value="onx" id="optOnX">On-X Bileaflet Series</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <div class="form-group">
+        <label id="lblCurrentDose" for="currentDose">Current Total WEEKLY Warfarin Dose (mg)</label>
+        <input type="number" id="currentDose" step="0.5" placeholder="e.g., 35.0" min="0">
+        <div class="input-hint" id="hintCurrentDose">Sum of all doses taken across 7 days (e.g., 5mg daily = 35mg weekly).</div>
+    </div>
+
+    <div class="form-group">
+        <label id="lblInrValue" for="inrValue">Recent INR Result</label>
+        <input type="number" id="inrValue" step="0.01" placeholder="e.g., 2.5" min="0">
+    </div>
+
+    <button class="btn" id="btnCalculate" onclick="calculateDose()">Calculate Recommendation</button>
+
+    <div id="resultCard" class="result-card">
+        <div id="resultStatus" class="result-status"></div>
+        <div id="resultInstruction" class="result-instruction"></div>
+    </div>
+</div>
+
+<script>
+    let currentLang = 'en';
+    let currentTargetMin = 2.0;
+    let currentTargetMax = 3.0;
+
+    const translations = {
+        en: {
+            title: "Warfarin Dosing Assistant",
+            subtitle: "Adaptive Anticoagulation Titration Optimization Tool",
+            disclaimer: "<strong>⚠️ MEDICAL DISCLAIMER:</strong> This application is a clinical decision support reference for weekly titration using 2.5 mg tablet steps. It does not replace independent clinical judgment or direct physician supervision.",
+            lblIndication: "Clinical Indication Type",
+            optNonMech: "Non-Mechanical Valve Indications (AF, VTE, etc.) [Target INR 2.0-3.0]",
+            optMech: "Mechanical Heart Valve (MHV) Indications [Target Varies]",
+            lblValveLoc: "Valve Anatomy / Location",
+            optAvrLow: "Aortic Position (Low Clinical Risk)",
+            optAvrHigh: "Aortic Position (High Risk: AF, Stroke, LVEF <35%)",
+            optMvr: "Mitral Valve Replacement (MVR)",
+            optDoubleRight: "Double Valve / Right-Sided Mechanical Valve",
+            lblValveType: "Prosthesis Type / Generation (Optional)",
+            optStandard: "Standard Bileaflet / Tilting-Disk (St. Jude, Carbomedics, etc.)",
+            optOnX: "On-X Bileaflet Series",
+            lblWeeklyDose: "Current Total WEEKLY Warfarin Dose (mg)",
+            hintWeeklyDose: "Sum of all doses taken across 7 days (e.g., 5mg daily = 35mg weekly).",
+            lblInr: "Recent INR Result",
+            btnCalc: "Calculate Recommendation",
+            btnLang: "አማርኛ",
+            invalidInput: "Invalid Input",
+            invalidInputDetails: "Please enter valid numbers greater than 0.",
+            
+            critLowStatus: "CRITICAL: Deeply Sub-Therapeutic (INR {inr} vs. Target {target})",
+            critLowInst: "Increase total weekly dose by 15% to 20% due to critical thromboembolic risk.<br><br><strong>Calculated New Total Weekly Dose:</strong> {newDose} mg<br><strong>Adjustment Steps:</strong> Add {tabCount} tablet(s) of 2.5 mg across the week.<br><br>⚠️ <strong>CRITICAL CLINICAL PROTECTION / BRIDGE:</strong> For mechanical prostheses, contact your physician immediately to coordinate therapeutic <strong>Low-Molecular-Weight Heparin (Enoxaparin) bridging injections</strong> until the INR securely enters the target therapeutic profile.",
+            
+            lowStatus: "Sub-Therapeutic Range (INR {inr} vs. Target {target})",
+            lowInst: "Increase total weekly dose by approximately 10% to 15%, rounded to the nearest 2.5 mg tablet titration step.<br><br><strong>Calculated New Total Weekly Dose:</strong> {newDose} mg<br><strong>Adjustment Steps:</strong> Add {tabCount} tablet(s) of 2.5 mg across the week.<br><br>⚠️ <strong>CLINICAL NOTE:</strong> Evaluate if transient triggers (adherence lapses, changes in diet, medications) caused the dip. Consider Enoxaparin evaluation based on valve profile stability.<br><em>Re-check INR in 7 days.</em>",
+            
+            targetStatus: "IN TARGET THERAPEUTIC RANGE (INR {inr})",
+            targetInst: "Therapeutic optimization target achieved. Maintain current stable dosing regimen schedule.<br><br><strong>Current Stable Weekly Total:</strong> {newDose} mg.<br><em>Repeat routine surveillance tracking INR in 2 to 4 weeks per institutional clinical protocol.</em>",
+            
+            highStatus: "Elevated Range (INR {inr} vs. Target {target})",
+            highInst: "Decrease total weekly dose by approximately 10% to 15%, rounded down to the nearest 2.5 mg tablet structure.<br><br><strong>Calculated New Total Weekly Dose:</strong> {newDose} mg<br><strong>Adjustment Steps:</strong> Reduce by taking {tabCount} fewer tablet(s) of 2.5 mg across the upcoming week.<br><em>Re-check INR in 7 days.</em>",
+            
+            veryHighStatus: "WARNING: Highly Elevated Risk Profile (INR {inr} vs. Target {target})",
+            veryHighInst: "<strong>Immediate Structural Action:</strong> Skip/Hold 1 full daily dose fraction this week.<br><br>Reduce overall subsequent weekly titration footprint by 15% to 20% (rounded cleanly to 2.5 mg steps).<br><strong>Calculated New Total Weekly Dose:</strong> {newDose} mg (Remove {tabCount} tabs of 2.5 mg total this week).<br><em>Retest INR within 48 to 72 hours. Check for minor bleeding indicators.</em>",
+            
+            emergencyStatus: "EMERGENCY: High Bleeding Hazard (INR > 5.0)",
+            emergencyInst: "<strong>STOP WARFARIN DOSING IMMEDIATELY.</strong><br><br>Do not ingest any further anticoagulation doses. Contact your medical coordinator urgently, present directly to the **Tikur Anbessa Specialized Hospital (TASH)** emergency department, or access immediate clinical emergency capabilities."
+        },
+        am: {
+            title: "የዋርፋሪን መጠን መቆጣጠሪያ ረዳት",
+            subtitle: "የተመጣጠነ የፀረ-መርጋት ሕክምና ማስተካከያ መሣሪያ",
+            disclaimer: "<strong>⚠️ የሕክምና ማስተባበያ፦</strong> ይህ መተግበሪያ በየሳምንቱ በ2.5 ሚሊግራም ክኒን ጭማሪዎች ላይ የተመሠረተ የሕክምና ውሳኔ ድጋፍ ማጣቀሻ ነው። የሐኪምን ገለልተኛ ውሳኔ ወይም የቅርብ ክትትል አይተካም።",
+            lblIndication: "የሕክምናው ዓይነት / ማሳያ",
+            optNonMech: "ሰው ሰራሽ ያልሆነ የቫልቭ ሕክምና (AF, VTE...) [የዒላማ INR 2.0-3.0]",
+            optMech: "የሰው ሰራሽ የልብ ቫልቭ (MHV) ሕክምና [የዒላማው መጠን ይለያያል]",
+            lblValveLoc: "የቫልቭው አቀማመጥ / ቦታ",
+            optAvrLow: "የአኦርቲክ ቫልቭ (ዝቅተኛ የጤና ስጋት ላላቸው)",
+            optAvrHigh: "የአኦርቲክ ቫልቭ (ከፍተኛ ስጋት፦ AF, ስትሮክ, LVEF <35% ላላቸው)",
+            optMvr: "የሚትራል ቫልቭ ምትክ (MVR)",
+            optDoubleRight: "ድርብ ቫልቭ ወይም በቀኝ በኩል ያለ የሰው ሰራሽ ቫልቭ",
+            lblValveType: "የፕሮስቴሲስ ዓይነት / ትውልድ (ግዴታ ያልሆነ)",
+            optStandard: "መደበኛ ባይሊፍሌት / ቲልቲንግ-ዲስክ (St. Jude, Carbomedics ወዘተ)",
+            optOnX: "የOn-X ባይሊፍሌት ዝርያ (On-X Bileaflet)",
+            lblWeeklyDose: "የአሁኑ አጠቃላይ የሳምንት የዋርፋሪን መጠን (በሚሊግራም)",
+            hintWeeklyDose: "በ7 ቀናት ውስጥ የተወሰዱ መጠኖች ድምር (ምሳሌ፦ በቀን 5mg = በሳምንት 35mg)።",
+            lblInr: "የቅርብ ጊዜ የ-INR ውጤት",
+            btnCalc: "ምክረ-ሐሳብን አስላ",
+            btnLang: "English",
+            invalidInput: "የተሳሳተ መረጃ",
+            invalidInputDetails: "እባክዎ ከ0 በላይ የሆኑ ትክክለኛ ቁጥሮችን ያስገቡ።",
+            
+            critLowStatus: "አስቸኳይ፦ በጣም ዝቅተኛ የፈውስ መጠን (INR {inr} ከዒላማ {target})",
+            critLowInst: "ሊከሰት ከሚችለው የደም መርጋት አደጋ የተነሳ አጠቃላይ የሳምንት መጠንዎን ከ15% እስከ 20% ያሳድጉ።<br><br><strong>የተሰላው አዲሱ አጠቃላይ የሳምንት መጠን፦</strong> {newDose} ሚሊግራም<br><strong>ማስተካከያ፦</strong> በሳምንቱ ውስጥ {tabCount} የ2.5 mg ክኒኖችን ይጨምሩ።<br><br>⚠️ <strong>ከፍተኛ ጥንቃቄ / የኤኖክሳፓሪን መርፌ፦</strong> የልብ ቫልቭዎን ከአደጋ ለመጠበቅ የ-INR መጠንዎ አስተማማኝ ደረጃ ላይ እስኪደርስ ድረስ ጊዜያዊ <strong>የኤኖክሳፓሪን (Enoxaparin) መርፌ ህክምና</strong> ለመጀመር ወዲያውኑ ሐኪምዎን ያማክሩ።",
+            
+            lowStatus: "ከዒላማው በታች የሆነ ክልል (INR {inr} ከዒላማ {target})",
+            lowInst: "አጠቃላይ የሳምንት መጠንዎን ከ10% እስከ 15% ያሳድጉ (ወደ ቅርብ 2.5 ሚሊግራም ክኒን ተጠግቶ የተሰላ)።<br><br><strong>የተሰላው አዲሱ አጠቃላይ የሳምንት መጠን፦</strong> {newDose} ሚሊግራም<br><strong>ማስተካከያ፦</strong> በሳምንቱ ውስጥ {tabCount} የ2.5 ሚሊግራም ክኒን(ችን) ይጨምሩ።<br><br>⚠️ <strong>የሕክምና ማስታወሻ፦</strong> መጠኑ እንዲቀንስ ያደረጉ ምክንያቶችን (የመድኃኒት መዝለል፣ የምግብ ወይም የሌሎች መድኃኒቶች ለውጥ) ይገምግሙ።<br><em>በ1 ሳምንት ውስጥ የ-INR ምርመራ እንደገና ያድርጉ።</em>",
+            
+            targetStatus: "በትክክለኛው የዒላማ ክልል ውስጥ (INR {inr})",
+            targetInst: "የዒላማው ክልል ተገኝቷል። የአሁኑን የተረጋጋ የሕክምና መጠንዎን ይቀጥሉ<br><br><strong>አጠቃላይ የሳምንት መጠን፦</strong> {newDose} ሚሊግራም።<br><em>በየ 2 እስከ 4 ሳምንታት ባለው ጊዜ ውስጥ መደበኛ የ-INR ምርመራ ክትትል ያድርጉ።</em>",
+            
+            highStatus: "ከዒላማው በላይ የሆነ ክልል (INR {inr} ከዒላማ {target})",
+            highInst: "አጠቃላይ የሳምንት መጠንዎን ከ10% እስከ 15% ይቀንሱ (ወደ ቅርብ 2.5 ሚሊግራም ክኒን ተጠግቶ የተሰላ)።<br><br><strong>የተሰላው አዲሱ አጠቃላይ የሳምንት መጠን፦</strong> {newDose} ሚሊግራም<br><strong>ማስተካከያ፦</strong> በሳምንቱ ውስጥ {tabCount} የ2.5 ሚሊግራም ክኒን(ችን) ይቀንሱ።<br><em>በ1 ሳምንት ውስጥ የ-INR ምርመራ እንደገና ያድርጉ።</em>",
+            
+            veryHighStatus: "ማስጠንቀቂያ፦ በጣም ከፍተኛ የስጋት ክልል (INR {inr} ከዒላማ {target})",
+            veryHighInst: "<strong>አስፈላጊ እርምጃ፦</strong> በዚህ ሳምንት የአንድ ቀን መጠንን ሙሉ በሙሉ ይለፉ (አይውሰዱ)።<br><br>ከዚያ በኋላ ያለውን የሳምንት መጠን በ15% እስከ 20% ይቀንሱ (በ2.5mg ክኒን ደረጃዎች የተሰላ)።<br><strong>የተሰላው አዲሱ አጠቃላይ የሳምንት መጠን፦</strong> {newDose} ሚሊግራም (በዚህ ሳምንት በአጠቃላይ {tabCount} የ2.5mg ክኒኖችን ይቀንሱ)።<br><em>በ48 እስከ 72 ሰዓታት ውስጥ የ-INR ምርመራ ያድርጉ። የደም መፍሰስ ምልክቶች መኖራቸውን ያረጋግጡ።</em>",
+            
+            emergencyStatus: "አስቸኳይ አደጋ፦ ከፍተኛ የደም መፍሰስ ስጋት (INR > 5.0)",
+            emergencyInst: "<strong>ዋርፋሪን መውሰድን በአስቸኳይ ያቁሙ።</strong><br><br>ምንም ተጨማሪ መጠን አይውሰዱ። ወዲያውኑ ወደ ሕክምና ባለሙያዎ ይደውሉ ወይም በአቅራቢያዎ ወደሚገኝ ድንገተኛ አደጋ ክፍል (ለምሳሌ <strong>ጥቁር አንበሳ ሆስፒታል</strong>) በአስቸኳይ ይሂዱ።"
+        }
+    };
+
+    function handleIndicationChange() {
+        const ind = document.getElementById('indicationSelect').value;
+        const panel = document.getElementById('valveOptionsPanel');
+        if (ind === 'mech') {
+            panel.classList.remove('hidden');
+        } else {
+            panel.classList.add('hidden');
+        }
+        updateCalculatedTargets();
+    }
+
+    function handleValveConfigurationChange() {
+        const loc = document.getElementById('valveLocSelect').value;
+        const rowModel = document.getElementById('valveModelRow');
+        
+        // On-X customization is only clinically valid for Aortic low-risk profile per PROACT trials
+        if (loc === 'avr_low') {
+            rowModel.classList.remove('hidden');
+        } else {
+            rowModel.classList.add('hidden');
+            document.getElementById('valveTypeSelect').value = 'standard';
+        }
+        updateCalculatedTargets();
+    }
+
+    function updateCalculatedTargets() {
+        const ind = document.getElementById('indicationSelect').value;
+        if (ind === 'non_mech') {
+            currentTargetMin = 2.0;
+            currentTargetMax = 3.0;
+            return;
+        }
+
+        const loc = document.getElementById('valveLocSelect').value;
+        const type = document.getElementById('valveTypeSelect').value;
+
+        if (loc === 'avr_low') {
+            if (type === 'onx') {
+                currentTargetMin = 1.5;
+                currentTargetMax = 2.0; // Target 1.8 matching recent ACC/AHA guidelines
+            } else {
+                currentTargetMin = 2.0;
+                currentTargetMax = 3.0; // Target 2.5 standard bileaflet
+            }
+        } else if (loc === 'avr_high') {
+            currentTargetMin = 2.5;
+            currentTargetMax = 3.5; // Target 3.0
+        } else if (loc === 'mvr') {
+            currentTargetMin = 2.5;
+            currentTargetMax = 3.5; // Target 3.0
+        } else if (loc === 'double_right') {
+            currentTargetMin = 2.5;
+            currentTargetMax = 3.5; // Target 3.0 (ESC/AHA optimized range)
+        }
+    }
+
+    function toggleLanguage() {
+        currentLang = (currentLang === 'en') ? 'am' : 'en';
+        const lang = translations[currentLang];
+        
+        document.getElementById('langBtn').innerText = lang.btnLang;
+        document.getElementById('txtTitle').innerText = lang.title;
+        document.getElementById('txtSubtitle').innerText = lang.subtitle;
+        document.getElementById('txtDisclaimer').innerHTML = lang.disclaimer;
+        document.getElementById('lblIndication').innerText = lang.lblIndication;
+        document.getElementById('optNonMech').innerText = lang.optNonMech;
+        document.getElementById('optMech').innerText = lang.optMech;
+        document.getElementById('lblValveLoc').innerText = lang.lblValveLoc;
+        document.getElementById('optAvrLow').innerText = lang.optAvrLow;
+        document.getElementById('optAvrHigh').innerText = lang.optAvrHigh;
+        document.getElementById('optMvr').innerText = lang.optMvr;
+        document.getElementById('optDoubleRight').innerText = lang.optDoubleRight;
+        document.getElementById('lblValveType').innerText = lang.lblValveType;
+        document.getElementById('optStandard').innerText = lang.optStandard;
+        document.getElementById('optOnX').innerText = lang.optOnX;
+        document.getElementById('lblCurrentDose').innerText = lang.lblWeeklyDose;
+        document.getElementById('hintCurrentDose').innerText = lang.hintWeeklyDose;
+        document.getElementById('lblInrValue').innerText = lang.lblInr;
+        document.getElementById('btnCalculate').innerText = lang.btnCalc;
+        
+        document.getElementById('resultCard').style.display = 'none';
+    }
+
+    function calculateDose() {
+        updateCalculatedTargets();
+        const currentWeeklyDose = parseFloat(document.getElementById('currentDose').value);
+        const inr = parseFloat(document.getElementById('inrValue').value);
+        
+        const resultCard = document.getElementById('resultCard');
+        const resultStatus = document.getElementById('resultStatus');
+        const resultInstruction = document.getElementById('resultInstruction');
+        const lang = translations[currentLang];
+
+        resultCard.className = "result-card";
+
+        if (isNaN(currentWeeklyDose) || isNaN(inr) || currentWeeklyDose <= 0 || inr <= 0) {
+            resultCard.classList.add('status-critical');
+            resultStatus.innerText = lang.invalidInput;
+            resultInstruction.innerText = lang.invalidInputDetails;
+            resultCard.style.display = 'block';
+            return;
+        }
+
+        let newWeeklyDose = currentWeeklyDose;
+        let statusText = '';
+        let instructionTemplate = '';
+        let cardClass = '';
+
+        const targetString = `${currentTargetMin}-${currentTargetMax}`;
+
+        if (inr > 5.0) {
+            cardClass = 'status-critical';
+            resultStatus.innerText = lang.emergencyStatus;
+            resultInstruction.innerHTML = lang.emergencyInst;
+            resultCard.classList.add(cardClass);
+            resultCard.style.display = 'block';
+            return;
+        }
+
+        // Adaptive Dosing Matrix matching clinical targets
+        if (inr < currentTargetMin) {
+            const deficit = currentTargetMin - inr;
+            if (deficit >= 0.8) {
+                // Critical deviation
+                cardClass = 'status-critical';
+                statusText = lang.critLowStatus;
+                instructionTemplate = lang.critLowInst;
+                newWeeklyDose = Math.round((currentWeeklyDose * 1.175) / 2.5) * 2.5;
+            } else {
+                // Mild deviation
+                cardClass = 'status-modifying';
+                statusText = lang.lowStatus;
+                instructionTemplate = lang.lowInst;
+                newWeeklyDose = Math.round((currentWeeklyDose * 1.125) / 2.5) * 2.5;
+            }
+            if (newWeeklyDose === currentWeeklyDose) newWeeklyDose += 2.5;
+
+        } else if (inr >= currentTargetMin && inr <= currentTargetMax) {
+            cardClass = 'status-in-range';
+            statusText = lang.targetStatus;
+            instructionTemplate = lang.targetInst;
+            newWeeklyDose = currentWeeklyDose;
+
+        } else if (inr > currentTargetMax) {
+            const surplus = inr - currentTargetMax;
+            if (surplus > 1.0 || inr >= 4.5) {
+                // Deeply elevated
+                cardClass = 'status-critical';
+                statusText = lang.veryHighStatus;
+                instructionTemplate = lang.veryHighInst;
+                newWeeklyDose = Math.round((currentWeeklyDose * 0.825) / 2.5) * 2.5;
+            } else {
+                // Mildly elevated
+                cardClass = 'status-modifying';
+                statusText = lang.highStatus;
+                instructionTemplate = lang.highInst;
+                newWeeklyDose = Math.round((currentWeeklyDose * 0.875) / 2.5) * 2.5;
+            }
+            if (newWeeklyDose === currentWeeklyDose) newWeeklyDose -= 2.5;
+        }
+
+        if (newWeeklyDose < 0) newWeeklyDose = 0;
+
+        const absoluteDiff = Math.abs(newWeeklyDose - currentWeeklyDose);
+        const tabCount = (absoluteDiff / 2.5).toFixed(1).replace('.0', '');
+
+        // Safe interpolation engine
+        let mappedStatus = statusText
+            .replace('{inr}', inr.toFixed(2))
+            .replace('{target}', targetString);
+            
+        let mappedInstruction = instructionTemplate
+            .replace('{newDose}', newWeeklyDose)
+            .replace('{tabCount}', tabCount)
+            .replace('{inr}', inr.toFixed(2))
+            .replace('{target}', targetString);
+
+        resultStatus.innerText = mappedStatus;
+        resultInstruction.innerHTML = mappedInstruction;
+        resultCard.classList.add(cardClass);
+        resultCard.style.display = 'block';
+    }
+</script>
+
+</body>
+</html>
