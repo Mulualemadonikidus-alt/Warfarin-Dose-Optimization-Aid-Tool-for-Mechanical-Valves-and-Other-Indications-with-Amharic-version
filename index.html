@@ -123,6 +123,29 @@
             background-color: #fff;
         }
 
+        .checkbox-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background-color: var(--primary-light);
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px dashed var(--primary);
+            cursor: pointer;
+        }
+
+        .checkbox-container input {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        .checkbox-label {
+            font-weight: 600;
+            font-size: 0.88rem;
+            color: var(--primary);
+        }
+
         .input-hint {
             font-size: 0.78rem;
             color: #6b7280;
@@ -169,6 +192,26 @@
         .result-instruction {
             font-size: 0.95rem;
             font-weight: 500;
+        }
+
+        .brand-alert-box {
+            margin-top: 12px;
+            padding: 10px;
+            background-color: #fffbeb;
+            border-left: 3px solid #d97706;
+            font-size: 0.82rem;
+            color: #b45309;
+            border-radius: 4px;
+        }
+
+        .history-info-box {
+            margin-top: 12px;
+            padding: 10px;
+            background-color: var(--primary-light);
+            border-left: 3px solid var(--primary);
+            font-size: 0.82rem;
+            color: var(--primary);
+            border-radius: 4px;
         }
 
         .status-in-range {
@@ -250,6 +293,28 @@
         <input type="number" id="inrValue" step="0.01" placeholder="e.g., 2.5" min="0">
     </div>
 
+    <!-- NEW SECTION: Patient's Historical Longitudinal Response Profile Inputs -->
+    <div style="background-color: #f9fafb; margin: 0 16px 14px 16px; padding: 12px; border-radius: 8px; border: 1px solid var(--border);">
+        <label style="font-size: 0.85rem; color: var(--primary); margin-bottom: 8px;" id="lblHistorySection">Historical Longitudinal Tracking (Optional)</label>
+        <div class="form-row" style="padding: 0; margin-bottom: 8px;">
+            <div class="form-group">
+                <label style="font-size: 0.8rem; font-weight: 500;" id="lblHistDose">Prior Weekly Dose (mg)</label>
+                <input type="number" id="histWeeklyDose" step="0.5" placeholder="Before last change">
+            </div>
+            <div class="form-group">
+                <label style="font-size: 0.8rem; font-weight: 500;" id="lblHistInr">Prior Lab INR</label>
+                <input type="number" id="histInrValue" step="0.01" placeholder="Before last change">
+            </div>
+        </div>
+    </div>
+
+    <div class="form-group">
+        <label class="checkbox-container" for="brandSwitched">
+            <input type="checkbox" id="brandSwitched">
+            <span class="checkbox-label" id="lblBrandSwitch">Patient switched warfarin brand or batch strength since last check</span>
+        </label>
+    </div>
+
     <button class="btn" id="btnCalculate" onclick="calculateDose()">Calculate Recommendation</button>
 
     <div id="resultCard" class="result-card">
@@ -282,6 +347,13 @@
             lblWeeklyDose: "Current Total WEEKLY Warfarin Dose (mg)",
             hintWeeklyDose: "Sum of all doses taken across 7 days (e.g., 5mg daily = 35mg weekly).",
             lblInr: "Recent INR Result",
+            lblHistorySection: "Historical Longitudinal Tracking (Optional)",
+            lblHistDose: "Prior Weekly Dose (mg)",
+            lblHistInr: "Prior Lab INR",
+            lblBrandSwitch: "Patient switched warfarin brand or batch strength since last check",
+            brandAlertMsg: "<strong>🔄 BRAND ALTERATION TRACKED:</strong> Algorithmic response tracking level has been re-calibrated. Due to variation profiles in tablet bioavailability across local batches, step size is adapted down to safeguard against volatile shifts. Schedule closer follow-up control.",
+            hyperResponseMsg: "<strong>⚡ INDIVIDUAL HYPER-RESPONDER DETECTED:</strong> Based on historical inputs, this patient exhibits high sensitivity to warfarin modifications. The computational model has safely scaled down the recommended step adjustment to mitigate toxic oscillations.",
+            hypoResponseMsg: "<strong>🐢 INDIVIDUAL HYPO-RESPONDER DETECTED:</strong> Historical logs reveal relative metabolic resistance to warfarin modifications. The computational model has gently escalated dose scaling parameters to overcome resistance thresholds safely.",
             btnCalc: "Calculate Recommendation",
             btnLang: "አማርኛ",
             invalidInput: "Invalid Input",
@@ -323,6 +395,13 @@
             lblWeeklyDose: "የአሁኑ አጠቃላይ የሳምንት የዋርፋሪን መጠን (በሚሊግራም)",
             hintWeeklyDose: "በ7 ቀናት ውስጥ የተወሰዱ መጠኖች ድምር (ምሳሌ፦ በቀን 5mg = በሳምንት 35mg)።",
             lblInr: "የቅርብ ጊዜ የ-INR ውጤት",
+            lblHistorySection: "የታካሚው የረጅም ጊዜ የህክምና ታሪክ መከታተያ (ግዴታ ያልሆነ)",
+            lblHistDose: "የቀድሞ ሳምንታዊ መጠን (mg)",
+            lblHistInr: "የቀድሞ የ-INR ውጤት",
+            lblBrandSwitch: "ሕመምተኛው ካለፈው ምርመራ ወዲህ የዋርፋሪን ብራንድ ወይም የመድኃኒት ዓይነት ቀይሯል",
+            brandAlertMsg: "<strong>🔄 የመድኃኒት ብራንድ ለውጥ ታይቷል፦</strong> የአሰራር ምላሽ ልክ ዳግም ተስተካክሏል። በተለያዩ የሀገር ውስጥ መድኃኒት አይነቶችና ባቾች መካከል ያለው የመድኃኒት መሟሟትና በሰውነት የመዋጥ አቅም ስለሚለያይ፣ ፈጣን የ-INR መዋዠቅን ለመከላከል የመጠኑ ማስተካከያ መጠን እንዲቀንስ ተደርጓል። ፈጣን የቅርብ ክትትል ቀጠሮ ያድርጉ።",
+            hyperResponseMsg: "<strong>⚡ ፈጣን ምላሽ ሰጪ ታካሚ (Hyper-Responder)፦</strong> ከታካሚው የቀድሞ የህክምና ታሪክ መረዳት እንደሚቻለው፣ ይህ ታካሚ ለትንሽ የዋርፋሪን መጠን ለውጥ በጣም ከፍተኛ የሆነ የ-INR ለውጥ ያሳያል። አደገኛ መዋዠቅን ለመከላከል የሂሳብ ቀመሩ የሚመከረውን ማስተካከያ በደህና ሁኔታ እንዲቀንስ አድርጎታል።",
+            hypoResponseMsg: "<strong>🐢 ደካማ ምላሽ ሰጪ ታካሚ (Hypo-Responder)፦</strong> ታካሚው ለዋርፋሪን መጠን ለውጥ ያለው የሰውነት ምላሽ ዝቅተኛ እንደሆነ ታይቷል። የሂሳብ ቀመሩ የተፈለገውን የህክምና ደረጃ ለማድረስ እንዲችል መጠኑን በደህና ሁኔታ ከፍ አድርጎታል።",
             btnCalc: "ምክረ-ሐሳብን አስላ",
             btnLang: "English",
             invalidInput: "የተሳሳተ መረጃ",
@@ -363,7 +442,6 @@
         const loc = document.getElementById('valveLocSelect').value;
         const rowModel = document.getElementById('valveModelRow');
         
-        // On-X customization is only clinically valid for Aortic low-risk profile per PROACT trials
         if (loc === 'avr_low') {
             rowModel.classList.remove('hidden');
         } else {
@@ -387,20 +465,20 @@
         if (loc === 'avr_low') {
             if (type === 'onx') {
                 currentTargetMin = 1.5;
-                currentTargetMax = 2.0; // Target 1.8 matching recent ACC/AHA guidelines
+                currentTargetMax = 2.0;
             } else {
                 currentTargetMin = 2.0;
-                currentTargetMax = 3.0; // Target 2.5 standard bileaflet
+                currentTargetMax = 3.0;
             }
         } else if (loc === 'avr_high') {
             currentTargetMin = 2.5;
-            currentTargetMax = 3.5; // Target 3.0
+            currentTargetMax = 3.5;
         } else if (loc === 'mvr') {
             currentTargetMin = 2.5;
-            currentTargetMax = 3.5; // Target 3.0
+            currentTargetMax = 3.5;
         } else if (loc === 'double_right') {
             currentTargetMin = 2.5;
-            currentTargetMax = 3.5; // Target 3.0 (ESC/AHA optimized range)
+            currentTargetMax = 3.5;
         }
     }
 
@@ -426,6 +504,12 @@
         document.getElementById('lblCurrentDose').innerText = lang.lblWeeklyDose;
         document.getElementById('hintCurrentDose').innerText = lang.hintWeeklyDose;
         document.getElementById('lblInrValue').innerText = lang.lblInr;
+        
+        document.getElementById('lblHistorySection').innerText = lang.lblHistorySection;
+        document.getElementById('lblHistDose').innerText = lang.lblHistDose;
+        document.getElementById('lblHistInr').innerText = lang.lblHistInr;
+        
+        document.getElementById('lblBrandSwitch').innerText = lang.lblBrandSwitch;
         document.getElementById('btnCalculate').innerText = lang.btnCalc;
         
         document.getElementById('resultCard').style.display = 'none';
@@ -435,6 +519,11 @@
         updateCalculatedTargets();
         const currentWeeklyDose = parseFloat(document.getElementById('currentDose').value);
         const inr = parseFloat(document.getElementById('inrValue').value);
+        const brandSwitched = document.getElementById('brandSwitched').checked;
+        
+        // Fetch long history metrics if supplied
+        const histWeeklyDose = parseFloat(document.getElementById('histWeeklyDose').value);
+        const histInrValue = parseFloat(document.getElementById('histInrValue').value);
         
         const resultCard = document.getElementById('resultCard');
         const resultStatus = document.getElementById('resultStatus');
@@ -451,13 +540,6 @@
             return;
         }
 
-        let newWeeklyDose = currentWeeklyDose;
-        let statusText = '';
-        let instructionTemplate = '';
-        let cardClass = '';
-
-        const targetString = `${currentTargetMin}-${currentTargetMax}`;
-
         if (inr > 5.0) {
             cardClass = 'status-critical';
             resultStatus.innerText = lang.emergencyStatus;
@@ -467,21 +549,67 @@
             return;
         }
 
-        // Adaptive Dosing Matrix matching clinical targets
+        // ==========================================
+        // DYNAMIC LONGITUDINAL PATIENT BIOLOGICAL TUNING
+        // ==========================================
+        let patientResponseIndex = 1.0; 
+        let historyProfileDetected = false;
+
+        if (!isNaN(histWeeklyDose) && !isNaN(histInrValue) && histWeeklyDose > 0 && histInrValue > 0) {
+            const deltaDosePercent = (currentWeeklyDose - histWeeklyDose) / histWeeklyDose;
+            const deltaInr = inr - histInrValue;
+
+            if (deltaDosePercent !== 0 && Math.sign(deltaDosePercent) === Math.sign(deltaInr)) {
+                // Approximate historical sensitivity matrix coefficient
+                const observedSensitivity = Math.abs(deltaInr / deltaDosePercent);
+                
+                // Typical population benchmark parameter is roughly an INR shift of 1.5 per 10% dose shift
+                const expectedSensitivityBaseline = 1.5 / 0.10; 
+                patientResponseIndex = observedSensitivity / expectedSensitivityBaseline;
+
+                // Restrict variables within safe boundary criteria
+                patientResponseIndex = Math.max(Math.min(patientResponseIndex, 2.5), 0.4);
+                historyProfileDetected = true;
+            }
+        }
+
+        // Base Step-Size Modifiers
+        let stepScaleFactor = 1.0;
+
+        // If patient responds intensely (Hyper-responder index > 1.3), damp down calculation jumps
+        if (patientResponseIndex > 1.3) {
+            stepScaleFactor = stepScaleFactor * (1.0 / patientResponseIndex);
+        } 
+        // If patient exhibits metabolic inertia/resistance (Hypo-responder index < 0.7), scale adjustments up safely
+        else if (patientResponseIndex < 0.7) {
+            stepScaleFactor = stepScaleFactor * (1.25);
+        }
+
+        // Incorporate brand shift scaling restriction (Damps tracking jump parameters by 40% globally)
+        if (brandSwitched) {
+            stepScaleFactor = stepScaleFactor * 0.60;
+        }
+
+        let newWeeklyDose = currentWeeklyDose;
+        let statusText = '';
+        let instructionTemplate = '';
+        let cardClass = '';
+
+        const targetString = `${currentTargetMin}-${currentTargetMax}`;
+
+        // Process titration logic paths matching targets
         if (inr < currentTargetMin) {
             const deficit = currentTargetMin - inr;
             if (deficit >= 0.8) {
-                // Critical deviation
                 cardClass = 'status-critical';
                 statusText = lang.critLowStatus;
                 instructionTemplate = lang.critLowInst;
-                newWeeklyDose = Math.round((currentWeeklyDose * 1.175) / 2.5) * 2.5;
+                newWeeklyDose = Math.round((currentWeeklyDose * (1 + (0.175 * stepScaleFactor))) / 2.5) * 2.5;
             } else {
-                // Mild deviation
                 cardClass = 'status-modifying';
                 statusText = lang.lowStatus;
                 instructionTemplate = lang.lowInst;
-                newWeeklyDose = Math.round((currentWeeklyDose * 1.125) / 2.5) * 2.5;
+                newWeeklyDose = Math.round((currentWeeklyDose * (1 + (0.125 * stepScaleFactor))) / 2.5) * 2.5;
             }
             if (newWeeklyDose === currentWeeklyDose) newWeeklyDose += 2.5;
 
@@ -494,17 +622,15 @@
         } else if (inr > currentTargetMax) {
             const surplus = inr - currentTargetMax;
             if (surplus > 1.0 || inr >= 4.5) {
-                // Deeply elevated
                 cardClass = 'status-critical';
                 statusText = lang.veryHighStatus;
                 instructionTemplate = lang.veryHighInst;
-                newWeeklyDose = Math.round((currentWeeklyDose * 0.825) / 2.5) * 2.5;
+                newWeeklyDose = Math.round((currentWeeklyDose * (1 - (0.175 * stepScaleFactor))) / 2.5) * 2.5;
             } else {
-                // Mildly elevated
                 cardClass = 'status-modifying';
                 statusText = lang.highStatus;
                 instructionTemplate = lang.highInst;
-                newWeeklyDose = Math.round((currentWeeklyDose * 0.875) / 2.5) * 2.5;
+                newWeeklyDose = Math.round((currentWeeklyDose * (1 - (0.125 * stepScaleFactor))) / 2.5) * 2.5;
             }
             if (newWeeklyDose === currentWeeklyDose) newWeeklyDose -= 2.5;
         }
@@ -514,7 +640,6 @@
         const absoluteDiff = Math.abs(newWeeklyDose - currentWeeklyDose);
         const tabCount = (absoluteDiff / 2.5).toFixed(1).replace('.0', '');
 
-        // Safe interpolation engine
         let mappedStatus = statusText
             .replace('{inr}', inr.toFixed(2))
             .replace('{target}', targetString);
@@ -524,6 +649,19 @@
             .replace('{tabCount}', tabCount)
             .replace('{inr}', inr.toFixed(2))
             .replace('{target}', targetString);
+
+        // Inject adaptive informational sub-panels into final layout view
+        if (historyProfileDetected) {
+            if (patientResponseIndex > 1.3) {
+                mappedInstruction += `<div class="history-info-box">${lang.hyperResponseMsg} (Index: ${patientResponseIndex.toFixed(2)})</div>`;
+            } else if (patientResponseIndex < 0.7) {
+                mappedInstruction += `<div class="history-info-box">${lang.hypoResponseMsg} (Index: ${patientResponseIndex.toFixed(2)})</div>`;
+            }
+        }
+
+        if (brandSwitched) {
+            mappedInstruction += `<div class="brand-alert-box">${lang.brandAlertMsg}</div>`;
+        }
 
         resultStatus.innerText = mappedStatus;
         resultInstruction.innerHTML = mappedInstruction;
